@@ -384,6 +384,7 @@ def _(event: KeyPressEvent):
         buffer.delete_before_cursor(count=len(current_line) - len(stripped) + 1)
         buffer.insert_text("\n")
     else:
+        buffer.selection_state = None
         buffer.validate_and_handle()
 
 @bindings.add(Keys.Escape, filter=has_completions, eager=True)
