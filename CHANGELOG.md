@@ -1,13 +1,15 @@
 # Change Log
 
 
-## [Unreleased]
+## [0.2.29] 2026-12-16
 ### Fixed
 - Python completion inside `{}` now receives only the expression after the
   unclosed `{` instead of the whole command line. Typing `echo "{foo.` (quoted
   argument), `pip install {cat("req` or any command name before the brace no
   longer sends the completer down the shell-string/path branch, which returned
   nothing.
+- Clear the buffer selection state when submitting a command, so a previously
+  active selection is not carried into the next prompt.
 
 
 ## [0.2.28] 2026-11-22
