@@ -1,11 +1,14 @@
 # Change Log
 
 
-## [Unreleased]
+## [0.3.0] 2026-12-25
 ### Changed
 - Inline Python now expands only `${expr}`. Plain braces are passed through
   literally, and the old `{{` / `}}` escapes no longer apply.
 - Write `\${...}` to pass a literal `${...}` to the underlying shell.
+- Shell state and command execution now use an explicit `ShellContext`;
+  expression, command and source helpers receive it instead of relying on
+  process-wide state.
 - Errors from config loading, inline expressions, `pyexec`, `print`, `import`,
   `alias` and `source` now print a Python traceback with source file, line
   number and the failing source line. Internal xmyshell wrapper frames are
