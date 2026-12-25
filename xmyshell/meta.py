@@ -100,9 +100,10 @@ def _installed_version() -> str:
 
 
 VERSION         = _installed_version()
-WELCOME_MESSAGE = f"""{BOLD}{BLUE}{DISPLAY_NAME} {CYAN}{VERSION}{RESET}"""
+WELCOME_MESSAGE = f"""{DISPLAY_NAME} {VERSION}"""
 
-HELP_MESSAGE = f"""{BOLD}{CYAN}
+HELP_MESSAGE = f"""{WELCOME_MESSAGE}
+{BOLD}{CYAN}
  ███╗  ███╗ ███╗   ███╗ ██╗   ██╗ ███████╗ ██╗   ██╗ ███████╗ ██╗      ██╗
  ╚═██╗██╔═╝ ████╗ ████║ ╚██╗ ██╔╝ ██╔════╝ ██║   ██║ ██╔════╝ ██║      ██║
    ╚███╔╝   ██╔████╔██║  ╚████╔╝  ███████╗ ████████║ ██████╗  ██║      ██║
@@ -110,7 +111,6 @@ HELP_MESSAGE = f"""{BOLD}{CYAN}
  ███╔╝ ███╗ ██║ ╚═╝ ██║    ██║    ███████║ ██║   ██║ ███████╗ ███████╗ ███████╗
  ╚══╝  ╚══╝ ╚═╝     ╚═╝    ╚═╝    ╚══════╝ ╚═╝   ╚═╝ ╚══════╝ ╚══════╝ ╚══════╝
 {RESET}
-{WELCOME_MESSAGE}
 
 {BOLD}{YELLOW}Built-in Commands{BOLD}{CYAN}
   {BOLD}{GREEN}help{CYAN}                          {NOBOLD}Show help documents.
