@@ -19,6 +19,7 @@ include = ["xmyshell*"]
 "xmyshell" = ["data/*.json"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 
 [dependency-groups]
