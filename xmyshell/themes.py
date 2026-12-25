@@ -1,6 +1,6 @@
 from copy import deepcopy
 from typing import TypedDict
-from .environment import update_namespace
+from .environment import ShellContext
 
 __all__ = [
     "load_theme",
@@ -200,5 +200,5 @@ THEME_CLASSIC: XmyShellTheme = {
 }
 
 
-def load_theme(theme: XmyShellTheme) -> None:
-    update_namespace(deepcopy(theme))
+def load_theme(theme: XmyShellTheme, context: ShellContext) -> None:
+    context.update_namespace(deepcopy(theme))

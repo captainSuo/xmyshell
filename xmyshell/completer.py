@@ -9,7 +9,8 @@ from string import whitespace
 from prompt_toolkit.completion import CompleteEvent, Completer, Completion
 from prompt_toolkit.document import Document
 from prompt_toolkit.formatted_text import StyleAndTextTuples
-from .environment import localspace, aliases
+from .environment import ShellContext
+from .expressions import open_expression
 from .utils import truncate
 
 MAX_DISPLAY_LEN = 24
@@ -178,7 +179,12 @@ def _module_names() -> set[str]:
 
 class ShellCompleter(Completer):
 
-    def __init__(self, cache_duration: int = 30) -> None:
+    def __init__(
+        self,
+        context: ShellContext,
+        cache_duration: int = 30,
+    ) -> None:
+        self.context = context
         self._cache: list[str] = []
         self._cache_time: float = 0.0
         self._cache_duration = cache_duration
@@ -241,25 +247,8 @@ class ShellCompleter(Completer):
         it (command, quotes, other args) would otherwise be parsed by the
         Python completer as if it were part of the expression.
         """
-        # Offsets where the content after each active opening brace starts.
-        stack: list[int] = []
-        i = 0
-        while i < len(text):
-            if text.startswith(r'\${', i):
-                i += 3
-                continue
-            if text.startswith('${', i):
-                stack.append(i + 2)
-                i += 2
-                continue
-
-            ch = text[i]
-            if ch == '{' and stack:
-                stack.append(i + 1)
-            elif ch == '}' and stack:
-                stack.pop()
-            i += 1
-        return text[stack[-1]:] if stack else None
+        expression = open_expression(text)
+        return expression.body if expression is not None else None
 
     def _sort_commands(self, commands: set[str]) -> list[str]:
         builtins = [c for c in BUILTINS if c in commands]
@@ -372,6 +361,7 @@ class ShellCompleter(Completer):
         yield from _completions(sorted(os.environ), last_word, "environment")
 
     def _python_completion(self, text: str):
+        namespace = self.context.namespace
 
         def _in_string(text: str) -> str | None:
             i, n = 0, len(text)
@@ -431,8 +421,8 @@ class ShellCompleter(Completer):
 
                 obj = None
                 root = self._last_identifier(parts[start])
-                if root in localspace:
-                    obj = localspace[root]
+                if root in namespace:
+                    obj = namespace[root]
                 elif hasattr(__builtins__, root):
                     obj = getattr(__builtins__, root)
                 elif isinstance(__builtins__, dict) and root in __builtins__:
@@ -477,11 +467,11 @@ class ShellCompleter(Completer):
         else:
             builtins_candidates = []
 
-        candidates = sorted(set(localspace.keys()) | set(builtins_candidates))
+        candidates = sorted(set(namespace.keys()) | set(builtins_candidates))
 
         def name_meta(name: str) -> str:
-            if name in localspace:
-                return truncate(type(localspace[name]).__name__, MAX_META_LEN)
+            if name in namespace:
+                return truncate(type(namespace[name]).__name__, MAX_META_LEN)
             if name in __builtins__:
                 return truncate(type(__builtins__[name]).__name__, MAX_META_LEN)
             return "python"
@@ -533,7 +523,9 @@ class ShellCompleter(Completer):
         yield from _completions(global_flag_names, last_word, "flag")
 
     def _command_completion(self, text):
-        commands = (cmd for cmd in self._get_commands() if cmd not in aliases)
+        commands = (
+            cmd for cmd in self._get_commands() if cmd not in self.context.aliases
+        )
 
         def command_meta(cmd: str) -> str:
             return "command" if cmd in BUILTINS else "program"
@@ -541,7 +533,7 @@ class ShellCompleter(Completer):
         yield from _completions(commands, text, command_meta)
 
     def _alias_completion(self, text):
-        yield from _completions(aliases.keys(), text, "alias")
+        yield from _completions(self.context.aliases.keys(), text, "alias")
 
     def _get_completions(self, document: Document, complete_event) -> Generator[Completion, None, None]:
         text = document.text_before_cursor
@@ -612,5 +604,5 @@ class ShellCompleter(Completer):
                 completion.text = completion.text + " "
         return completions
 
-def completer_init() -> None:
-    localspace["shell_completer"] = ShellCompleter()
+def completer_init(context: ShellContext) -> None:
+    context.namespace["shell_completer"] = ShellCompleter(context)

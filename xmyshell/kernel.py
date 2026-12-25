@@ -1,5 +1,3 @@
-from collections.abc import Generator, Sequence
-from contextlib import contextmanager
 import os
 import sys
 import re
@@ -7,14 +5,22 @@ import runpy
 import subprocess
 import signal
 import shlex
-from .environment import localspace, aliases, xmyshell_alias, xmyshell_unalias, SHELL_CMD
+import io
+import pkgutil
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager, redirect_stdout
+from dataclasses import dataclass
+from io import StringIO
+from .environment import ShellContext, SHELL_CMD
+from .expressions import EscapedExpression, Expansion, scan_expressions
 from .utils import pywarning, pyerror, getcwd
 from .meta import HELP_MESSAGE
 
-def _reload() -> None:
+
+def _reload(context: ShellContext) -> None:
     # lazy import
     from .init import xmyshell_reload
-    xmyshell_reload()
+    xmyshell_reload(context)
 
 def _reset_sigint():
     signal.signal(signal.SIGINT, signal.SIG_DFL)
@@ -29,7 +35,11 @@ def _no_interrupt():
     yield
     signal.signal(signal.SIGINT, old)
 
-def _run(cmd_line: list[str] | str, **kwargs) -> subprocess.CompletedProcess:
+def _run(
+    cmd_line: list[str] | str,
+    context: ShellContext,
+    **kwargs,
+) -> subprocess.CompletedProcess:
     # Block SIGINT in the parent while the child runs, so that a Ctrl-C
     # delivered to the console/process group is handled solely by the child.
     #
@@ -45,76 +55,108 @@ def _run(cmd_line: list[str] | str, **kwargs) -> subprocess.CompletedProcess:
             return subprocess.run(cmd_line, **_kwargs_preexec, **kwargs)
         else:
             return subprocess.run(
-                localspace.get("SHELL_CMD", SHELL_CMD) + [cmd_line],
+                context.namespace.get("SHELL_CMD", SHELL_CMD) + [cmd_line],
                 **_kwargs_preexec,
                 **kwargs,
             )
 
-def xmyshell_source(path: str) -> None:
-    _updated = runpy.run_path(
-        path_name=os.path.expanduser(path),
-        init_globals=localspace,
-        run_name="__main__",
-    )
-    localspace.clear()
-    localspace.update(_updated)
+def xmyshell_source(path: str, context: ShellContext) -> None:
+    path = os.path.expanduser(path)
+    if not os.path.isfile(path):
+        # runpy also supports directories and zip files. They cannot share the
+        # caller's globals, so retain its isolated-namespace behavior for them.
+        updated = runpy.run_path(
+            path,
+            init_globals=context.namespace,
+            run_name="__main__",
+        )
+        context.namespace.clear()
+        context.namespace.update(updated)
+        return
+
+    with io.open_code(os.path.abspath(path)) as file:
+        code = pkgutil.read_code(file)
+        if code is None:
+            file.seek(0)
+            code = compile(file.read(), path, "exec")
+
+    # Execute in the session's actual namespace, not a temporary copy. This
+    # keeps functions defined by the script bound to the same globals that
+    # later commands update.
+    namespace = context.namespace
+    previous = namespace.copy()
+    previous_argv0 = sys.argv[0]
+    try:
+        namespace.update(
+            __name__="__main__",
+            __file__=path,
+            __cached__=None,
+            __loader__=None,
+            __package__="",
+            __spec__=None,
+            __doc__=None,
+        )
+        sys.argv[0] = path
+        exec(code, namespace, namespace)
+    except BaseException:
+        namespace.clear()
+        namespace.update(previous)
+        raise
+    finally:
+        sys.argv[0] = previous_argv0
 
 
-def pyeval(cmd_line: str) -> str:
+def pyeval(cmd_line: str, context: ShellContext) -> str:
     if not isinstance(cmd_line, str):
         return ""
 
+    namespace = context.namespace
     result = []
-    i = 0
-    n = len(cmd_line)
+    cursor = 0
 
-    while i < n:
-        # \${...} is a literal ${...}.
-        if cmd_line.startswith(r'\${', i):
+    for token in scan_expressions(cmd_line):
+        if isinstance(token, EscapedExpression):
+            result.append(cmd_line[cursor:token.start])
             result.append('${')
-            i += 3
+            cursor = token.end
             continue
 
-        if not cmd_line.startswith('${', i):
-            result.append(cmd_line[i])
-            i += 1
+        assert isinstance(token, Expansion)
+        if not token.closed:
+            # Leave the '$' in the output and let later expressions still be
+            # found inside the unterminated text.
+            result.append(cmd_line[cursor:token.start + 1])
+            cursor = token.start + 1
             continue
 
-        j = i + 2
-        depth = 1
-        while j < n and depth > 0:
-            if cmd_line[j] == '{':
-                depth += 1
-            elif cmd_line[j] == '}':
-                depth -= 1
-            j += 1
+        expr = token.body.strip()
+        if not expr:
+            # Keep an empty expansion as written instead of eating the '$'.
+            result.append(cmd_line[cursor:token.end])
+            cursor = token.end
+            continue
 
-        if depth == 0:
-            expr = cmd_line[i+2:j-1].strip()
-            if expr:
-                try:
-                    val = eval(f"({expr})", localspace, localspace)
-                    if not isinstance(
-                        val, (str, bytes, bytearray, memoryview)
-                    ) and isinstance(val, (Sequence, Generator)):
-                        val = shlex.join(str(ele) for ele in val)
-                    result.append(str(val).replace("\n", " ") if val is not None else '')
-                except Exception as e:
-                    pywarning(f"An error occured when unfolding {expr!r}, using original string instead"
-                              f"\n{type(e).__name__}: {e}")
-                    result.append(cmd_line[i:j])
-            else:
-                # Keep an empty expansion as written instead of eating the '$'.
-                result.append(cmd_line[i:j])
-            i = j
-        else:
-            result.append(cmd_line[i])
-            i += 1
+        result.append(cmd_line[cursor:token.start])
+        try:
+            val = eval(f"({expr})", namespace, namespace)
+            if not isinstance(
+                val, (str, bytes, bytearray, memoryview)
+            ) and isinstance(val, (Sequence, Generator)):
+                val = shlex.join(str(ele) for ele in val)
+            result.append(str(val).replace("\n", " ") if val is not None else '')
+        except Exception as e:
+            pywarning(f"An error occured when unfolding {expr!r}, using original string instead"
+                      f"\n{type(e).__name__}: {e}")
+            result.append(cmd_line[token.start:token.end])
+        cursor = token.end
+
+    result.append(cmd_line[cursor:])
 
     return ''.join(result)
 
 
-def xmyshell_raw_command(cmd_line: str) -> int | None:
+def xmyshell_raw_command(cmd_line: str, context: ShellContext) -> int | None:
+    namespace = context.namespace
     args = cmd_line.split()
     if len(args) == 0: return 0
     command = args[0]
@@ -125,14 +167,14 @@ def xmyshell_raw_command(cmd_line: str) -> int | None:
                 pyerror("pyexec: missing code")
                 return -1
             try:
-                exec(code, localspace, localspace)
-                localspace["last_error"] = None
+                exec(code, namespace, namespace)
+                namespace["last_error"] = None
                 return 0
             except Exception as e:
                 import traceback
 
-                localspace["last_error"] = e
-                localspace["last_traceback"] = traceback.format_exc()
+                namespace["last_error"] = e
+                namespace["last_traceback"] = traceback.format_exc()
                 pyerror(f"{type(e).__name__}: {e}")
                 return -1
 
@@ -144,7 +186,7 @@ def xmyshell_raw_command(cmd_line: str) -> int | None:
             try:
                 export_source, export_target = code.split('=', 1)
                 export_source = export_source.strip()
-                os.environ[export_source] = pyeval(export_target)
+                os.environ[export_source] = pyeval(export_target, context)
                 return 0
             except Exception as e:
                 pyerror(f"{type(e).__name__}: {e}")
@@ -158,7 +200,7 @@ def xmyshell_raw_command(cmd_line: str) -> int | None:
             try:
                 altname, alias_target = code.split('=', 1)
                 altname = altname.strip()
-                xmyshell_alias(altname, eval(alias_target, localspace, {}))
+                context.alias(altname, eval(alias_target, namespace, {}))
                 return 0
             except Exception as e:
                 pyerror(f"{type(e).__name__}: {e}")
@@ -169,7 +211,7 @@ def xmyshell_raw_command(cmd_line: str) -> int | None:
             if not name:
                 pyerror("export: missing name")
                 return -1
-            xmyshell_unalias(name)
+            context.unalias(name)
             return 0
 
         case "print":
@@ -178,26 +220,27 @@ def xmyshell_raw_command(cmd_line: str) -> int | None:
                 pyerror("print: missing expression")
                 return -1
             try:
-                result = eval(expr, localspace, localspace)
+                result = eval(expr, namespace, namespace)
                 print(result)
-                localspace["last_error"] = None
-                localspace["ans"] = result
+                namespace["last_error"] = None
+                namespace["ans"] = result
                 return 0
             except Exception as e:
                 import traceback
-                localspace["last_error"] = e
-                localspace["last_traceback"] = traceback.format_exc()
+                namespace["last_error"] = e
+                namespace["last_traceback"] = traceback.format_exc()
                 pyerror(f"{type(e).__name__}: {e}")
                 return -1
 
         case "reload":
-            _reload()
+            _reload(context)
             return 0
 
         case "update":
             returncode = _run(
                 [sys.executable, "-m", "xmyshell.update"]
-                + (args[1:] if len(args) > 1 else [])
+                + (args[1:] if len(args) > 1 else []),
+                context,
             ).returncode
             return returncode
 
@@ -218,76 +261,125 @@ def xmyshell_raw_command(cmd_line: str) -> int | None:
 
     if command.startswith("import") or command.startswith("from"):
         try:
-            exec(cmd_line, localspace, localspace)
+            exec(cmd_line, namespace, namespace)
             return 0
         except Exception as e:
             pyerror(f"{type(e).__name__}: {e}")
             return -1
 
 
-def xmyshell(cmd_line: str) -> int:
+@dataclass(slots=True)
+class _Pipeline:
+    command: str
+    target: str | None = None
+    pipe_to: str | None = None
+    piped_output: str | None = None
+    returncode: int | None = None
+    done: bool = False
+
+
+def _parse_pipeline(cmd_line: str) -> _Pipeline | None:
     cmd_line = cmd_line.strip().replace("\\\n", "\t")
     if not cmd_line:
-        return 0
+        return None
 
-    target_var = None
-    sh_cmd = None
+    target = None
+    pipe_to = None
     if "=>" in cmd_line:
-        cmd_line, target_var = (part.strip() for part in cmd_line.split("=>", 1))
+        cmd_line, target = (part.strip() for part in cmd_line.split("=>", 1))
     if "|>" in cmd_line:
-        cmd_line, sh_cmd = cmd_line.split("|>", 1)
+        cmd_line, pipe_to = cmd_line.split("|>", 1)
+    return _Pipeline(cmd_line, target or None, pipe_to or None)
 
-    if sh_cmd:
-        with _no_interrupt():
-            proc = subprocess.Popen(
-                localspace.get("SHELL_CMD", SHELL_CMD) + [sh_cmd],
-                env=os.environ,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                text=True,
-                **_kwargs_preexec,
-            )
-            old_stdout = sys.stdout
-            sys.stdout = proc.stdin
-            return_code = xmyshell_raw_command(cmd_line)
-            if return_code is None:
-                pyerror(f"'{cmd_line}' cannot be used in a pipeline with '|>'")
-                return -1
-            assert proc.stdin
-            proc.stdin.close()
-            sys.stdout = old_stdout
-            if target_var:
-                result, _ = proc.communicate()
-                localspace[target_var] = result.rstrip('\n')
-                return proc.returncode
-            else:
-                return proc.wait()
 
-    if target_var:
-        from io import StringIO
-        from contextlib import redirect_stdout
-        f = StringIO()
-        with redirect_stdout(f):
-            return_code = xmyshell_raw_command(cmd_line)
-        if return_code is not None:
-            localspace[target_var] = f.getvalue().rstrip('\n')
-            return return_code
+def _finish_pipeline(
+    pipeline: _Pipeline,
+    context: ShellContext,
+    returncode: int,
+    output: str | None = None,
+    *,
+    store: bool = False,
+) -> None:
+    if store:
+        assert pipeline.target is not None
+        context.namespace[pipeline.target] = (output or "").rstrip("\n")
+    elif output is not None:
+        sys.stdout.write(output)
+        sys.stdout.flush()
+    pipeline.returncode = returncode
+    pipeline.done = True
+
+
+def _run_raw_stage(pipeline: _Pipeline, context: ShellContext) -> None:
+    captures_output = pipeline.target is not None or pipeline.pipe_to is not None
+    if captures_output:
+        # Capture Python-level output as data for the next stage. Unlike
+        # swapping sys.stdout by hand, redirect_stdout restores it on every
+        # exit path, including raw-command and filter errors.
+        buffer = StringIO()
+        with redirect_stdout(buffer):
+            returncode = xmyshell_raw_command(pipeline.command, context)
+        output = buffer.getvalue()
     else:
-        return_code = xmyshell_raw_command(cmd_line)
-        if return_code is not None:
-            return return_code
+        returncode = xmyshell_raw_command(pipeline.command, context)
+        output = None
+
+    if returncode is None:
+        if pipeline.pipe_to is not None:
+            pyerror(f"'{pipeline.command}' cannot be used in a pipeline with '|>'")
+            _finish_pipeline(pipeline, context, -1)
+        return
+
+    if pipeline.pipe_to is not None:
+        pipeline.piped_output = output or ""
+    else:
+        _finish_pipeline(
+            pipeline,
+            context,
+            returncode,
+            output,
+            store=pipeline.target is not None,
+        )
+
+
+def _run_filter_stage(pipeline: _Pipeline, context: ShellContext) -> None:
+    if pipeline.done or pipeline.pipe_to is None:
+        return
+
+    result = _run(
+        pipeline.pipe_to,
+        context,
+        env=os.environ,
+        input=pipeline.piped_output or "",
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    _finish_pipeline(
+        pipeline,
+        context,
+        result.returncode,
+        result.stdout,
+        store=pipeline.target is not None,
+    )
+
+
+def _run_standard_stage(pipeline: _Pipeline, context: ShellContext) -> None:
+    if pipeline.done:
+        return
 
     try:
-        cmd_line = pyeval(cmd_line).strip()
+        cmd_line = pyeval(pipeline.command, context).strip()
     except Exception as e:
         pyerror(f"{type(e).__name__}: {e}")
-        return -1
+        _finish_pipeline(pipeline, context, -1)
+        return
 
     if not cmd_line:
-        return 0
+        _finish_pipeline(pipeline, context, 0)
+        return
 
     args = cmd_line.split()
-    args[0] = aliases.get(args[0], args[0])
+    args[0] = context.aliases.get(args[0], args[0])
     cmd_line = " ".join(args)
     args = cmd_line.split()
     command = args[0]
@@ -313,40 +405,64 @@ def xmyshell(cmd_line: str) -> int:
                 _splited = shlex.split(target_dir)
                 if len(_splited) > 1:
                     pyerror("too many arguments")
-                    return -1
+                    _finish_pipeline(pipeline, context, -1)
+                    return
                 os.environ["OLDPWD"] = getcwd()
                 os.chdir(_splited[0])
-                return 0
+                _finish_pipeline(pipeline, context, 0)
+                return
             except FileNotFoundError:
                 pyerror(f"file not found: {target_dir!r}")
-                return -1
             except NotADirectoryError:
                 pyerror(f"not a directory: {target_dir!r}")
-                return -1
             except PermissionError:
                 pyerror(f"permission denied: {target_dir!r}")
-                return -1
             except (OSError, ValueError):
                 pyerror(f"wrong path format: {target_dir!r}")
-                return -1
+            _finish_pipeline(pipeline, context, -1)
+            return
 
         case "source":
             if len(args) < 2:
                 pyerror("source: missing script")
-                return -1
+                _finish_pipeline(pipeline, context, -1)
+                return
             try:
-                xmyshell_source(args[1])
-                return 0
+                xmyshell_source(args[1], context)
+                _finish_pipeline(pipeline, context, 0)
             except Exception as e:
                 pyerror(f"source error: {e}")
-                return -1
+                _finish_pipeline(pipeline, context, -1)
+            return
 
-    if target_var:
+    if pipeline.target is not None:
         result = _run(
-            cmd_line, env=os.environ, capture_output=True, text=True
+            cmd_line, context, env=os.environ, capture_output=True, text=True
         )
-        localspace[target_var] = str(result.stdout).rstrip('\n')
+        _finish_pipeline(
+            pipeline,
+            context,
+            result.returncode,
+            result.stdout,
+            store=True,
+        )
     else:
-        result = _run(cmd_line, env=os.environ)
+        result = _run(cmd_line, context, env=os.environ)
+        _finish_pipeline(pipeline, context, result.returncode)
 
-    return result.returncode
+
+def _run_pipeline(pipeline: _Pipeline, context: ShellContext) -> int:
+    """Run each stage in order until one finishes the pipeline."""
+    for stage in (_run_raw_stage, _run_filter_stage, _run_standard_stage):
+        stage(pipeline, context)
+        if pipeline.done:
+            break
+    assert pipeline.returncode is not None
+    return pipeline.returncode
+
+
+def xmyshell(cmd_line: str, context: ShellContext) -> int:
+    pipeline = _parse_pipeline(cmd_line)
+    if pipeline is None:
+        return 0
+    return _run_pipeline(pipeline, context)

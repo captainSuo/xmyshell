@@ -1,8 +1,6 @@
 import os
 import sys
 
-XMYSHELL_MAGIC = object()
-
 
 def truncate(s: str, n: int) -> str:
     return s[:n] + "..." if len(s) > n else s

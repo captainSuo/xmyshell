@@ -5,7 +5,7 @@ _start_time = time_ns()
 
 import os
 from .meta import WELCOME_MESSAGE
-from .environment import localspace
+from .environment import ShellContext
 
 
 def xmyshell_main() -> None:
@@ -14,12 +14,14 @@ def xmyshell_main() -> None:
     # initialization (and the welcome message) can happen first.
     from .init import xmyshell_init, xmyshell_init_completer
 
-    xmyshell_init()
+    context = ShellContext()
+    xmyshell_init(context)
+    namespace = context.namespace
 
-    if localspace.get("SHOW_WELCOME"):
+    if namespace.get("SHOW_WELCOME"):
         print(WELCOME_MESSAGE)
 
-    xmyshell_init_completer()
+    xmyshell_init_completer(context)
 
     from prompt_toolkit import HTML, PromptSession
     from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
@@ -46,23 +48,23 @@ def xmyshell_main() -> None:
     session.default_buffer.on_cursor_position_changed += on_cursor_position_changed
     session.default_buffer.on_text_changed += on_text_changed
 
-    if localspace.get("SHOW_WELCOME"):
+    if namespace.get("SHOW_WELCOME"):
         print(f"Initialized with {(time_ns() - _start_time) // 1_000_000}ms.")
 
     try:
         while True:
             try:
                 cmd_line: str = session.prompt(
-                    HTML(pyeval(localspace["shell_prompt"])),
-                    rprompt=HTML(pyeval(localspace["shell_rprompt"])),
-                    completer=localspace["shell_completer"],
-                    placeholder=HTML(localspace["prompt_placeholder"]),
-                    style=Style.from_dict(localspace["prompt_style"]),
+                    HTML(pyeval(namespace["shell_prompt"], context)),
+                    rprompt=HTML(pyeval(namespace["shell_rprompt"], context)),
+                    completer=namespace["shell_completer"],
+                    placeholder=HTML(namespace["prompt_placeholder"]),
+                    style=Style.from_dict(namespace["prompt_style"]),
                     pre_run=inject,
                 )
                 start_time = time_ns()
-                localspace["exit_code"] = xmyshell(cmd_line)
-                localspace["exec_duration"] = time_ns() - start_time
+                namespace["exit_code"] = xmyshell(cmd_line, context)
+                namespace["exec_duration"] = time_ns() - start_time
                 clean_buffer()
             except KeyboardInterrupt:
                 print("Ctrl-C")

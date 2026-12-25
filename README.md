@@ -406,7 +406,7 @@ XmyShell:
 reload
 ```
 
-XmyShell's `source` executes Python files via `runpy.run_path()`; it does not execute shell scripts. It also has no `deactivate`. Use `reload` to reset the environment.
+XmyShell's `source` executes Python files in the persistent namespace of the current session; it does not execute shell scripts. It also has no `deactivate`. Use `reload` to reset the environment.
 
 ### Check the exit code of the last command
 
@@ -475,7 +475,7 @@ The function definition stays in the persistent Python namespace of the current 
 
 **XmyShell** is Python‑first. This brings power, but also intentional trade‑offs.
 
-- **No `source` for shell scripts** — `source` executes Python files via `runpy.run_path()`. Shell scripts (e.g., `venv/bin/activate`) won't work; use `activate_this.py` instead.
+- **No `source` for shell scripts** — `source` executes Python files in the persistent namespace of the current session. Shell scripts (e.g., `venv/bin/activate`) won't work; use `activate_this.py` instead.
 
 - **No `deactivate`** — This is a shell function, not a real command. Virtual environments can be deactivated by reloading environment (`reload`) or manually restarting a session.
 
