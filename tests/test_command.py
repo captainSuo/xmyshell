@@ -1,4 +1,7 @@
 import os
+from pathlib import Path
+
+import pytest
 
 from xmyshell.kernel import xmyshell
 
@@ -61,10 +64,35 @@ def test_alias_expands_and_unalias_removes_it(shell_context):
     assert "say" not in shell_context.aliases
 
 
-def test_cd_changes_working_directory(monkeypatch, shell_context):
-    tests_dir = os.path.dirname(os.path.abspath(__file__))
-    project_root = os.path.dirname(tests_dir)
-    monkeypatch.chdir(tests_dir)
+def test_cd_changes_working_directory_and_returns(
+    tmp_path, monkeypatch, shell_context
+):
+    start = tmp_path / "start"
+    target = start / "dir with spaces"
+    target.mkdir(parents=True)
+    monkeypatch.chdir(start)
+
+    assert xmyshell('cd "dir with spaces"', shell_context) == 0
+    assert Path.cwd().resolve() == target.resolve()
 
     assert xmyshell("cd ..", shell_context) == 0
-    assert os.path.samefile(os.getcwd(), project_root)
+    assert Path.cwd().resolve() == start.resolve()
+
+
+@pytest.mark.parametrize(
+    ("command", "message"),
+    [
+        ("cd missing-directory", "file not found"),
+        ("cd first second", "too many arguments"),
+    ],
+)
+def test_failed_cd_keeps_working_directory(
+    command, message, tmp_path, monkeypatch, capsys, shell_context
+):
+    monkeypatch.chdir(tmp_path)
+    before = Path.cwd()
+
+    assert xmyshell(command, shell_context) == -1
+
+    assert Path.cwd() == before
+    assert message in capsys.readouterr().err
