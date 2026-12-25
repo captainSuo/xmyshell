@@ -233,27 +233,33 @@ class ShellCompleter(Completer):
         return not name.endswith(POSIX_NON_EXEC_SUFFIXES)
 
     def _braces_content(self, text: str) -> str | None:
-        """Inner text of the innermost unclosed `{`, or None when not in one.
+        """Inner text of the innermost unclosed brace in `${...}`, or None.
 
-        Only the brace content is relevant for python completion; everything
-        before the `{` (command, quotes, other args) would otherwise be parsed
-        by the python completer as if it were part of the expression.
+        Only braces belonging to a (possibly nested) `${...}` expression count;
+        literal braces and escaped `\\${...}` are ignored. Only the text after
+        the unclosed brace is relevant for Python completion; everything before
+        it (command, quotes, other args) would otherwise be parsed by the
+        Python completer as if it were part of the expression.
         """
-        count = 0
-        start = 0
+        # Offsets where the content after each active opening brace starts.
+        stack: list[int] = []
         i = 0
         while i < len(text):
+            if text.startswith(r'\${', i):
+                i += 3
+                continue
+            if text.startswith('${', i):
+                stack.append(i + 2)
+                i += 2
+                continue
+
             ch = text[i]
-            if ch == '{' and (i == 0 or text[i-1] != '{'):
-                count += 1
-                start = i + 1
-                i += 1
-            elif ch == '}' and (i == 0 or text[i-1] != '}'):
-                count -= 1
-                i += 1
-            else:
-                i += 1
-        return text[start:] if count > 0 else None
+            if ch == '{' and stack:
+                stack.append(i + 1)
+            elif ch == '}' and stack:
+                stack.pop()
+            i += 1
+        return text[stack[-1]:] if stack else None
 
     def _sort_commands(self, commands: set[str]) -> list[str]:
         builtins = [c for c in BUILTINS if c in commands]

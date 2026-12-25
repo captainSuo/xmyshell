@@ -1,6 +1,18 @@
 # Change Log
 
 
+## [Unreleased]
+### Changed
+- Inline Python now expands only `${expr}`. Plain braces are passed through
+  literally, and the old `{{` / `}}` escapes no longer apply.
+- Write `\${...}` to pass a literal `${...}` to the underlying shell.
+
+### Fixed
+- A `$` at the end of a command no longer raises `IndexError` during expansion.
+- Empty `${}` is preserved as written instead of losing its `$`.
+- Prompt themes, Python completion and help text now use the `${expr}` syntax.
+
+
 ## [0.2.29] 2026-12-16
 ### Fixed
 - Python completion inside `{}` now receives only the expression after the

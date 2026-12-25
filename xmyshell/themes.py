@@ -24,18 +24,18 @@ class XmyShellTheme(TypedDict, total=False):
 
 THEME_DEFAULT: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='ansigreen'><b>{getlogin()}</b></style>"
+        "<style fg='ansigreen'><b>${getlogin()}</b></style>"
         "<style fg='ansicyan'>@</style>"
-        "<style fg='ansiblue'><b>{socket.gethostname()}</b></style>"
+        "<style fg='ansiblue'><b>${socket.gethostname()}</b></style>"
         "<style fg='ansiblue'> ➜ </style>"
         "<style fg='ansimagenta'> </style>"
-        "<style fg='ansiblue'>{getcwd().replace(HOME_DIR, '~')}</style> "
-        "<style fg='ansicyan'>{exec_duration//1_000_000}ms</style>"
-        "{'<style fg=\"ansired\"> ✗</style>' if exit_code else ''}"
+        "<style fg='ansiblue'>${getcwd().replace(HOME_DIR, '~')}</style> "
+        "<style fg='ansicyan'>${exec_duration//1_000_000}ms</style>"
+        "${'<style fg=\"ansired\"> ✗</style>' if exit_code else ''}"
         "\n<style fg='ansiblue'>❯ </style>"
     ),
     "shell_rprompt": (
-        "<style fg='ansicyan'>{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</style>"
+        "<style fg='ansicyan'>${datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</style>"
     ),
     "prompt_style": {
         "completion-menu": "bg:#282d34",
@@ -50,18 +50,18 @@ THEME_DEFAULT: XmyShellTheme = {
 
 THEME_LIGHT: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='ansiblack'><b>{getlogin()}</b></style>"
+        "<style fg='ansiblack'><b>${getlogin()}</b></style>"
         "<style fg='ansired'>@</style>"
-        "<style fg='ansiblue'><b>{socket.gethostname()}</b></style>"
+        "<style fg='ansiblue'><b>${socket.gethostname()}</b></style>"
         "<style fg='ansiblack'> ➜ </style>"
         "<style fg='ansiblue'> </style>"
-        "<style fg='ansiblue'>{getcwd().replace(HOME_DIR, '~')}</style> "
-        "<style fg='ansidarkgray'>{exec_duration//1_000_000}ms</style>"
-        "{'<style fg=\"ansired\"> ✗</style>' if exit_code else ''}"
+        "<style fg='ansiblue'>${getcwd().replace(HOME_DIR, '~')}</style> "
+        "<style fg='ansidarkgray'>${exec_duration//1_000_000}ms</style>"
+        "${'<style fg=\"ansired\"> ✗</style>' if exit_code else ''}"
         "\n<style fg='ansiblue'>❯ </style>"
     ),
     "shell_rprompt": (
-        "<style fg='ansiblack'>{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</style>"
+        "<style fg='ansiblack'>${datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</style>"
     ),
     "prompt_style": {
         "completion-menu": "bg:#f5f5f5",
@@ -77,11 +77,11 @@ THEME_LIGHT: XmyShellTheme = {
 THEME_NORD: XmyShellTheme = {
     "shell_prompt": (
         "<style fg='#88c0d0'>╭─</style>"
-        "<style fg='#d8dee9'><b>{getlogin()}</b></style>"
+        "<style fg='#d8dee9'><b>${getlogin()}</b></style>"
         "<style fg='#81a1c1'>@</style>"
-        "<style fg='#8fbcbb'><b>{socket.gethostname()}</b></style>"
-        "<style fg='#d8dee9'> {getcwd().replace(HOME_DIR, '~')} </style>"
-        "{'<style fg=\"#bf616a\"> ✗</style>' if exit_code else ''}"
+        "<style fg='#8fbcbb'><b>${socket.gethostname()}</b></style>"
+        "<style fg='#d8dee9'> ${getcwd().replace(HOME_DIR, '~')} </style>"
+        "${'<style fg=\"#bf616a\"> ✗</style>' if exit_code else ''}"
         "\n<style fg='#88c0d0'>╰─❯</style> "
     ),
     "shell_rprompt": "",
@@ -99,11 +99,11 @@ THEME_NORD: XmyShellTheme = {
 THEME_CATPPUCCIN: XmyShellTheme = {
     "shell_prompt": (
         "<style fg='#89b4fa'>╭─</style>"
-        "<style fg='#a6e3a1'><b>{getlogin()}</b></style>"
+        "<style fg='#a6e3a1'><b>${getlogin()}</b></style>"
         "<style fg='#94e2d5'>@</style>"
-        "<style fg='#89b4fa'><b>{socket.gethostname()}</b></style>"
-        "<style fg='#cdd6f4'> {getcwd().replace(HOME_DIR, '~')} </style>"
-        "{'<style fg=\"#f38ba8\"> ✗</style>' if exit_code else ''}"
+        "<style fg='#89b4fa'><b>${socket.gethostname()}</b></style>"
+        "<style fg='#cdd6f4'> ${getcwd().replace(HOME_DIR, '~')} </style>"
+        "${'<style fg=\"#f38ba8\"> ✗</style>' if exit_code else ''}"
         "\n<style fg='#89b4fa'>╰─❯</style> "
     ),
     "shell_rprompt": "",
@@ -120,20 +120,20 @@ THEME_CATPPUCCIN: XmyShellTheme = {
 
 THEME_POWERLINE: XmyShellTheme = {
     "shell_prompt": (
-        "<style bg='#8ae234' fg='#2e3436'> {getlogin()} </style>"
+        "<style bg='#8ae234' fg='#2e3436'> ${getlogin()} </style>"
         "<style bg='#729fcf' fg='#8ae234'></style>"
-        "<style bg='#729fcf' fg='#2e3436'> {socket.gethostname()} </style>"
+        "<style bg='#729fcf' fg='#2e3436'> ${socket.gethostname()} </style>"
         "<style bg='#3465a4' fg='#729fcf'></style>"
-        "<style bg='#3465a4' fg='#d3d7cf'> {getcwd().replace(HOME_DIR, '~')} </style>"
+        "<style bg='#3465a4' fg='#d3d7cf'> ${getcwd().replace(HOME_DIR, '~')} </style>"
         "<style fg='#3465a4'></style>"
         "<style fg='#d3d7cf'>"
-        "{' ✗' if exit_code else ''}"
+        "${' ✗' if exit_code else ''}"
         " </style>"
         "\n<style fg='#8ae234'>❯</style> "
     ),
     "shell_rprompt": (
         "<style fg='#3465a4'></style>"
-        "<style bg='#3465a4' fg='#d3d7cf'> {datetime.now().strftime('%H:%M')} </style>"
+        "<style bg='#3465a4' fg='#d3d7cf'> ${datetime.now().strftime('%H:%M')} </style>"
     ),
     "prompt_style": {
         "completion-menu": "bg:#2e3436",
@@ -149,7 +149,7 @@ THEME_POWERLINE: XmyShellTheme = {
 THEME_MINIMAL: XmyShellTheme = {
     "shell_prompt": (
         "<style fg='ansiblue'>[</style>"
-        "<style fg='ansigreen'>{getcwd().replace(HOME_DIR, '~')}</style>"
+        "<style fg='ansigreen'>${getcwd().replace(HOME_DIR, '~')}</style>"
         "<style fg='ansiblue'>]</style>"
         "<style fg='ansigray'> $ </style>"
     ),
@@ -181,13 +181,13 @@ THEME_EMPTY: XmyShellTheme = {
 
 THEME_CLASSIC: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='ansigreen'><b>{getlogin()}</b></style>@"
-        "<style fg='ansicyan'><b>{socket.gethostname()}</b></style>:"
-        "<style fg='ansibrightmagenta'>{getcwd().replace(HOME_DIR, '~')}</style>"
+        "<style fg='ansigreen'><b>${getlogin()}</b></style>@"
+        "<style fg='ansicyan'><b>${socket.gethostname()}</b></style>:"
+        "<style fg='ansibrightmagenta'>${getcwd().replace(HOME_DIR, '~')}</style>"
         "<style fg='ansigreen'>$</style> "
     ),
     "shell_rprompt": (
-        "<style fg='ansidarkgray'>[{datetime.now().strftime('%H:%M')}]</style>"
+        "<style fg='ansidarkgray'>[${datetime.now().strftime('%H:%M')}]</style>"
     ),
     "prompt_style": {
         "completion-menu": "bg:#2e3440",
@@ -202,4 +202,3 @@ THEME_CLASSIC: XmyShellTheme = {
 
 def load_theme(theme: XmyShellTheme) -> None:
     update_namespace(deepcopy(theme))
-

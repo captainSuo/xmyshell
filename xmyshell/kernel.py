@@ -69,52 +69,44 @@ def pyeval(cmd_line: str) -> str:
     n = len(cmd_line)
 
     while i < n:
-        if cmd_line[i] == '{':
-            # {{ -> {
-            if i + 1 < n and cmd_line[i+1] == '{':
-                result.append('{')
-                i += 2
-                continue
+        # \${...} is a literal ${...}.
+        if cmd_line.startswith(r'\${', i):
+            result.append('${')
+            i += 3
+            continue
 
-            j = i + 1
-            depth = 1
-            while j < n and depth > 0:
-                if cmd_line[j] == '{':
-                    depth += 1
-                elif cmd_line[j] == '}':
-                    depth -= 1
-                j += 1
+        if not cmd_line.startswith('${', i):
+            result.append(cmd_line[i])
+            i += 1
+            continue
 
-            if depth == 0:
-                expr = cmd_line[i+1:j-1].strip()
-                if expr:
-                    try:
-                        val = eval(f"({expr})", localspace, localspace)
-                        if not isinstance(
-                            val, (str, bytes, bytearray, memoryview)
-                        ) and isinstance(val, (Sequence, Generator)):
-                            val = shlex.join(str(ele) for ele in val)
-                        result.append(str(val).replace("\n", " ") if val is not None else '')
-                    except Exception as e:
-                        pywarning(f"An error occured when unfolding {expr!r}, using original string instead"
-                                  f"\n{type(e).__name__}: {e}")
-                        result.append(cmd_line[i:j])
-                else:
-                    result.append('{}')
-                i = j
-                continue
+        j = i + 2
+        depth = 1
+        while j < n and depth > 0:
+            if cmd_line[j] == '{':
+                depth += 1
+            elif cmd_line[j] == '}':
+                depth -= 1
+            j += 1
+
+        if depth == 0:
+            expr = cmd_line[i+2:j-1].strip()
+            if expr:
+                try:
+                    val = eval(f"({expr})", localspace, localspace)
+                    if not isinstance(
+                        val, (str, bytes, bytearray, memoryview)
+                    ) and isinstance(val, (Sequence, Generator)):
+                        val = shlex.join(str(ele) for ele in val)
+                    result.append(str(val).replace("\n", " ") if val is not None else '')
+                except Exception as e:
+                    pywarning(f"An error occured when unfolding {expr!r}, using original string instead"
+                              f"\n{type(e).__name__}: {e}")
+                    result.append(cmd_line[i:j])
             else:
-                result.append(cmd_line[i])
-                i += 1
-        elif cmd_line[i] == '}':
-            # }} -> }
-            if i + 1 < n and cmd_line[i+1] == '}':
-                result.append('}')
-                i += 2
-                continue
-            else:
-                result.append(cmd_line[i])
-                i += 1
+                # Keep an empty expansion as written instead of eating the '$'.
+                result.append(cmd_line[i:j])
+            i = j
         else:
             result.append(cmd_line[i])
             i += 1

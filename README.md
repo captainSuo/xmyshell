@@ -28,9 +28,9 @@ Username@hostname ➜  ~ 0ms
 ### Command Line Features
 
 - Persistent Python namespace across commands (variables, imports, functions)
-- Expand inline Python expressions within `{}`, using independent namespace.
+- Expand inline Python expressions within `${...}`, using independent namespace.
 ```bash
-❯ mkdir {" ".join(f"test{i}" for i in range(10))}
+❯ mkdir ${" ".join(f"test{i}" for i in range(10))}
 ❯ ls
 test0  test1  test2  test3  test4  test5  test6  test7  test8  test9
 ```
@@ -53,7 +53,7 @@ test0  test1  test2  test3  test4  test5  test6  test7  test8  test9
 ❯ which python => path
 ❯ print path
 /usr/bin/python
-❯ cd {dirname(path)}
+❯ cd ${dirname(path)}
 ❯ pwd
 /usr/bin
 ```
@@ -77,7 +77,7 @@ test0  test1  test2  test3  test4  test5  test6  test7  test8  test9
 - Built-in `export` command.
 ```bash
 ❯ pyexec foo = "foo"
-❯ export ENV_VAR={foo}bar
+❯ export ENV_VAR=${foo}bar
 ❯ print ENV_VAR
 foobar
 ```
@@ -109,15 +109,19 @@ or
 ```
 
 - Lists, tuples, generators, etc. will be expanded into shell arguments.
-E.g. `{["arg1", "arg2 xxx"]}` will be expanded into `arg1 'arg2 xxx'`
+E.g. `${["arg1", "arg2 xxx"]}` will be expanded into `arg1 'arg2 xxx'`
 
-- Completion inside `{}` is Python completion. Only the text after the unclosed
-`{` is used, so quoting or arguments before it (`echo "{foo.bar`) do not get in
-the way: names, attributes and keywords are completed from the namespace.
+- Completion inside `${...}` is Python completion. Only the text after the
+unclosed `{` is used, so quoting or arguments before it (`echo "${foo.bar`) do
+not get in the way: names, attributes and keywords are completed from the
+namespace.
+
+- Plain braces are left untouched (so `echo {0..4}` and `awk '{print $1}'` work
+as written). Write `\${...}` to pass a literal `${...}` to the underlying shell.
 
 Here is an example (though there are other ways to do this, it is just an example )
 ```bash
-❯ pip install {cat("requirements.txt").splitlines()}
+❯ pip install ${cat("requirements.txt").splitlines()}
 ```
 
 - Multiline input with ending `\`.
@@ -231,7 +235,7 @@ pip install $(cat requirements.txt)
 
 XmyShell:
 ```bash
-pip install {cat("requirements.txt").splitlines()}
+pip install ${cat("requirements.txt").splitlines()}
 ```
 
 `cat()` is a built-in XmyShell helper equivalent to `open(file).read()`. The list returned by `splitlines()` is expanded into separate shell arguments.
@@ -245,7 +249,7 @@ echo {0..4}
 
 XmyShell:
 ```bash
-echo {range(5)}
+echo ${range(5)}
 ```
 
 Bash:
@@ -255,7 +259,7 @@ touch file{0..4}
 
 XmyShell:
 ```bash
-touch {f"file{i}" for i in range(5)}
+touch ${f"file{i}" for i in range(5)}
 ```
 
 Bash:
@@ -265,7 +269,7 @@ mkdir test{0..9}
 
 XmyShell:
 ```bash
-mkdir {f"test{i}" for i in range(10)}
+mkdir ${f"test{i}" for i in range(10)}
 ```
 
 Lists, tuples, generators, and similar iterables are expanded into separate shell arguments.
@@ -334,7 +338,7 @@ echo "$ENV_VAR"
 XmyShell:
 ```bash
 pyexec foo = "foo"
-export ENV_VAR={foo}bar
+export ENV_VAR=${foo}bar
 print ENV_VAR
 ```
 
@@ -347,7 +351,7 @@ export PROJECT_HOME="$HOME/projects/$(basename "$PWD")"
 
 XmyShell:
 ```bash
-export PROJECT_HOME={HOME_DIR + "/projects/" + basename(getcwd())}
+export PROJECT_HOME=${HOME_DIR + "/projects/" + basename(getcwd())}
 ```
 
 ### Aliases
@@ -458,7 +462,9 @@ The function definition stays in the persistent Python namespace of the current 
 
 ### Notes
 
-- `{...}` contains a Python expression, not Bash command substitution.
+- `${...}` contains a Python expression, not Bash command substitution. Any
+  other braces are passed through literally; write `\${...}` for a literal
+  `${...}`.
 - `=>` saves command output into a Python variable.
 - `|>` sends Python output from `print` / `pyexec` into a shell pipeline.
 - External shell commands run in subprocesses and cannot modify the current directory or environment of the main XmyShell process. Use XmyShell's built-in `cd`, `export`, `alias`, etc. instead.

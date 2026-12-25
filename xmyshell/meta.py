@@ -88,12 +88,12 @@ HELP_MESSAGE = f"""{BOLD}{CYAN}
   {BOLD}{GREEN}print{CYAN} <expr>                  {NOBOLD}Evaluate and print a Python expression.
   {BOLD}{GREEN}pyexec{CYAN} <stmt>                 {NOBOLD}Execute a Python statement.
   {BOLD}{GREEN}source{CYAN} <file.py>              {NOBOLD}Run a Python script in the current namespace.
-  {BOLD}{GREEN}export{CYAN} <NAME>=<value>         {NOBOLD}Set an environment variable (supports {{expr}}).
+  {BOLD}{GREEN}export{CYAN} <NAME>=<value>         {NOBOLD}Set an environment variable (supports ${{expr}}).
   {BOLD}{GREEN}import{CYAN} <module> [as <alt>]    {NOBOLD}Import a Python module.
   {BOLD}{GREEN}from{CYAN} <module> import <names>  {NOBOLD}Import names from a module.
   {BOLD}{GREEN}reload{CYAN}                        {NOBOLD}Reload environment.
   {BOLD}{GREEN}update{CYAN} [<version>]            {NOBOLD}Update xmyshell.
-  {BOLD}{GREEN}cd{CYAN} <dir>                      {NOBOLD}Change directory (supports {{expr}}).
+  {BOLD}{GREEN}cd{CYAN} <dir>                      {NOBOLD}Change directory (supports ${{expr}}).
   {BOLD}{GREEN}pwd{CYAN}                           {NOBOLD}Print working directory.
   {BOLD}{GREEN}clear{CYAN}                         {NOBOLD}Clear the terminal screen.
   {BOLD}{GREEN}alias{CYAN} altname=<cmd>           {NOBOLD}Create an alias command.
@@ -101,9 +101,9 @@ HELP_MESSAGE = f"""{BOLD}{CYAN}
   {BOLD}{GREEN}exit{CYAN}                          {NOBOLD}Exit XmyShell.
 
 {BOLD}{YELLOW}Inline Python{NOBOLD}{CYAN}
-  Use {{expression}} anywhere in a command to expand its result.
-  {BOLD}{MAGENTA}Example{NOBOLD}{CYAN} mkdir {{" ".join(f"test{{i}}" for i in range(3))}}
-  Escape braces as {{{{ and }}}}.
+  Use ${{expression}} anywhere in a command to expand its result.
+  {BOLD}{MAGENTA}Example{NOBOLD}{CYAN} mkdir ${{" ".join(f"test{{i}}" for i in range(3))}}
+  Write \\${{...}} for a literal ${{...}}. Plain braces are not evaluated.
 
 {BOLD}{YELLOW}IO{NOBOLD}{CYAN}
   Append => variable to a command to capture its output while still
