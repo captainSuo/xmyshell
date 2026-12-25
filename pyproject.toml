@@ -8,12 +8,20 @@ dependencies = [
     "prompt-toolkit>=3.0.53",
 ]
 
+[project.scripts]
+xmyshell = "xmyshell.__main__:main"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["xmyshell*"]
 
-[project.scripts]
-xmyshell = "xmyshell.__main__:main"
-
 [tool.setuptools.package-data]
 "xmyshell" = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
