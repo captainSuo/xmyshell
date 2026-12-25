@@ -1,3 +1,5 @@
+from typing import cast
+
 from xmyshell.expressions import (
     EscapedExpression,
     Expansion,
@@ -26,6 +28,7 @@ def test_nested_braces_belong_to_the_same_expression():
 
 def test_finds_multiple_expressions_in_order():
     tokens = list(scan_expressions("${a}-${b}"))
+    tokens = cast(list[Expansion], tokens)
 
     assert [token.body for token in tokens] == ["a", "b"]
     assert all(isinstance(token, Expansion) and token.closed for token in tokens)
@@ -35,6 +38,7 @@ def test_expression_bodies_are_not_scanned_again():
     tokens = list(scan_expressions("${ {'a': '${b}'} }"))
 
     assert len(tokens) == 1
+    assert isinstance(tokens[0], Expansion)
     assert tokens[0].body == " {'a': '${b}'} "
 
 
@@ -80,10 +84,10 @@ def test_unclosed_outer_expression_keeps_unmatched_content():
 
 
 def test_open_expression_returns_innermost_unclosed_candidate():
-    assert open_expression("echo ${foo} ${bar").body == "bar"
-    assert open_expression('echo ${ {"a": 1').body == '"a": 1'
-    assert open_expression("${foo ${bar").body == "bar"
-    assert open_expression("${foo ${bar}").body == "foo ${bar}"
+    assert cast(Expansion, open_expression("echo ${foo} ${bar")).body == "bar"
+    assert cast(Expansion, open_expression('echo ${ {"a": 1')).body == '"a": 1'
+    assert cast(Expansion, open_expression("${foo ${bar")).body == "bar"
+    assert cast(Expansion, open_expression("${foo ${bar}")).body == "foo ${bar}"
 
 
 def test_open_expression_ignores_literal_and_escaped_braces():

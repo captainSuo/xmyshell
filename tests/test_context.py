@@ -53,11 +53,11 @@ def test_load_theme_updates_only_the_given_context():
 
     load_theme(THEME_MINIMAL, first)
 
-    assert first.namespace["shell_prompt"] == THEME_MINIMAL["shell_prompt"]
+    assert first.namespace["shell_prompt"] == THEME_MINIMAL.get("shell_prompt")
     assert second.namespace["shell_prompt"] == ""
     assert (
         first.namespace["prompt_style"]
-        is not THEME_MINIMAL["prompt_style"]
+        is not THEME_MINIMAL.get("prompt_style")
     )
     assert first.namespace["prompt_style"] != second.namespace["prompt_style"]
 
@@ -69,7 +69,7 @@ def test_sourced_config_loads_theme_through_its_session_context():
     xmyshell_source(str(FIXTURES / "theme_config.py"), first)
 
     assert first.namespace["context"] is first
-    assert first.namespace["shell_prompt"] == THEME_MINIMAL["shell_prompt"]
+    assert first.namespace["shell_prompt"] == THEME_MINIMAL.get("shell_prompt")
     assert second.namespace["shell_prompt"] == ""
 
 

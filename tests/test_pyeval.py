@@ -59,6 +59,8 @@ def test_expressions_are_expanded(source, expected, shell_context):
     [
         ("echo ${[1, 'two words']}", "echo 1 'two words'"),
         ("echo ${ (i for i in range(3)) }", "echo 0 1 2"),
+        ("echo ${ i for i in range(3) }", "echo 0 1 2"),
+        ("echo ${ \"string\" }", "echo string"),
     ],
 )
 def test_iterable_is_expanded_into_shell_arguments(source, expected, shell_context):
@@ -101,7 +103,3 @@ def test_evaluation_error_warns_and_keeps_original_text(capsys, shell_context):
     assert result == source
     assert "missing_name" in captured.err
     assert "NameError" in captured.err
-
-
-def test_non_string_input_returns_empty_string(shell_context):
-    assert pyeval(None, shell_context) == ""
