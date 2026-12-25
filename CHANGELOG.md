@@ -1,6 +1,14 @@
 # Change Log
 
 
+## [Unreleased]
+### Fixed
+- Malformed prompt markup (such as an unclosed `<style>` tag) or an invalid
+  `prompt_style` no longer terminates the shell. The problem is reported as a
+  warning, and the affected prompt part falls back to plain text or the
+  default style.
+
+
 ## [0.3.0] 2026-12-25
 ### Changed
 - Inline Python now expands only `${expr}`. Plain braces are passed through

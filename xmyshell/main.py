@@ -23,18 +23,18 @@ def xmyshell_main() -> None:
 
     xmyshell_init_completer(context)
 
-    from prompt_toolkit import HTML, PromptSession
+    from prompt_toolkit import PromptSession
     from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
     from prompt_toolkit.history import FileHistory
-    from prompt_toolkit.styles import Style
     from .injection import inject
-    from .kernel import pyeval, xmyshell
+    from .kernel import xmyshell
     from .keybindings import (
         bindings,
         clean_buffer,
         on_cursor_position_changed,
         on_text_changed,
     )
+    from .presentation import build_prompt
 
     session = PromptSession(
         history=FileHistory(os.path.expanduser("~/.xmyshell/history.txt")),
@@ -54,12 +54,13 @@ def xmyshell_main() -> None:
     try:
         while True:
             try:
+                prompt = build_prompt(namespace, context)
                 cmd_line: str = session.prompt(
-                    HTML(pyeval(namespace["shell_prompt"], context)),
-                    rprompt=HTML(pyeval(namespace["shell_rprompt"], context)),
+                    prompt.prompt,
+                    rprompt=prompt.rprompt,
                     completer=namespace["shell_completer"],
-                    placeholder=HTML(namespace["prompt_placeholder"]),
-                    style=Style.from_dict(namespace["prompt_style"]),
+                    placeholder=prompt.placeholder,
+                    style=prompt.style,
                     pre_run=inject,
                 )
                 start_time = time_ns()

@@ -227,6 +227,9 @@ Errors raised by the startup config, inline `${...}` expressions, `pyexec`,
 source file, line number and failing line. xmyshell's internal wrapper frames
 are omitted, so a config error points directly at the line in `config.py`.
 `last_traceback` contains the same formatted traceback for Python errors.
+Malformed prompt markup or an invalid `prompt_style` is reported the same
+way, but the affected prompt is rendered as plain text (or with the default
+style) so the session stays open and the theme can be corrected.
 
 ## Examples / Bash Equivalents
 
