@@ -11,6 +11,9 @@
 - A `$` at the end of a command no longer raises `IndexError` during expansion.
 - Empty `${}` is preserved as written instead of losing its `$`.
 - Prompt themes, Python completion and help text now use the `${expr}` syntax.
+- Config scripts can pass the session's `context` to `load_theme`; the bundled
+  stubs now declare `context`, `shell_completer` and the modules exposed in the
+  namespace.
 
 
 ## [0.2.29] 2026-12-16

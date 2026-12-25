@@ -1,6 +1,14 @@
 # XmyShell built-in names
 
 from typing import Any
+from datetime import datetime as datetime
+import os as os
+import socket as socket
+import sys as sys
+import time as time
+
+from xmyshell.environment import ShellContext
+from xmyshell.completer import ShellCompleter
 
 
 def getlogin() -> str: ...
@@ -23,3 +31,5 @@ shell_prompt: str
 shell_rprompt: str
 prompt_placeholder: str
 prompt_style: dict[str, str]
+context: ShellContext
+shell_completer: ShellCompleter

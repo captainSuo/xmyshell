@@ -34,6 +34,7 @@ class ShellContext:
         self.aliases.clear()
         self.namespace.clear()
         self.namespace.update(_initial_namespace())
+        self.namespace["context"] = self
         self.namespace["alias"] = self.alias
         self.namespace["unalias"] = self.unalias
 

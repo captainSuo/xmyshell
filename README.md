@@ -208,6 +208,18 @@ from xmyshell.themes import ... # themes
 from xmyshell.stubs import ...  # stubs for built-in names
 ```
 
+### Configuring a theme
+
+The config runs inside the session's namespace. That namespace exposes a
+`context` bound to the current session; pass it to `load_theme` as the second
+argument:
+```python
+from xmyshell.stubs import *
+from xmyshell.themes import THEME_NORD, load_theme
+
+load_theme(THEME_NORD, context)
+```
+
 ## Examples / Bash Equivalents
 
 Here are some equivalent forms of common Bash patterns.

@@ -62,6 +62,17 @@ def test_load_theme_updates_only_the_given_context():
     assert first.namespace["prompt_style"] != second.namespace["prompt_style"]
 
 
+def test_sourced_config_loads_theme_through_its_session_context():
+    first = ShellContext()
+    second = ShellContext()
+
+    xmyshell_source(str(FIXTURES / "theme_config.py"), first)
+
+    assert first.namespace["context"] is first
+    assert first.namespace["shell_prompt"] == THEME_MINIMAL["shell_prompt"]
+    assert second.namespace["shell_prompt"] == ""
+
+
 def test_pyexec_functions_keep_a_live_namespace(capsys, shell_context):
     assert xmyshell(
         "pyexec base = 1; read_base = lambda: base",
