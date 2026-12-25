@@ -62,12 +62,41 @@ def _version_from_metadata() -> str | None:
     return None
 
 
+def _version_from_pyproject() -> str | None:
+    """Read the version when running from a source checkout without metadata."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(root, "pyproject.toml")
+    try:
+        import tomllib
+
+        with open(path, "rb") as f:
+            project = tomllib.load(f).get("project")
+    except (OSError, ValueError):
+        return None
+
+    if not isinstance(project, dict) or project.get("name") != NAME:
+        return None
+    version = project.get("version")
+    return version if isinstance(version, str) and version else None
+
+
 def _installed_version() -> str:
     version = _version_from_metadata()
     if version is not None:
         return version
+    version = _version_from_pyproject()
+    if version is not None:
+        return version
+    from importlib.metadata import PackageNotFoundError
     from importlib.metadata import version as metadata_version
-    return metadata_version(NAME)
+
+    try:
+        return metadata_version(NAME)
+    except PackageNotFoundError:
+        # Importing from an unpacked source tree must not prevent the shell
+        # from starting when neither distribution metadata nor pyproject.toml
+        # is available.
+        return "unknown"
 
 
 VERSION         = _installed_version()
