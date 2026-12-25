@@ -220,6 +220,14 @@ from xmyshell.themes import THEME_NORD, load_theme
 load_theme(THEME_NORD, context)
 ```
 
+### Error tracebacks
+
+Errors raised by the startup config, inline `${...}` expressions, `pyexec`,
+`print`, `import`, `alias` and `source` print a Python traceback with the
+source file, line number and failing line. xmyshell's internal wrapper frames
+are omitted, so a config error points directly at the line in `config.py`.
+`last_traceback` contains the same formatted traceback for Python errors.
+
 ## Examples / Bash Equivalents
 
 Here are some equivalent forms of common Bash patterns.

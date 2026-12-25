@@ -6,6 +6,7 @@ import subprocess
 import signal
 import shlex
 import io
+import linecache
 import pkgutil
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager, redirect_stdout
@@ -13,8 +14,19 @@ from dataclasses import dataclass
 from io import StringIO
 from .environment import ShellContext, SHELL_CMD
 from .expressions import EscapedExpression, Expansion, scan_expressions
-from .utils import pywarning, pyerror, getcwd
+from .utils import pywarning, pyerror, getcwd, format_traceback
 from .meta import HELP_MESSAGE
+
+
+def _compile_user_code(source: str, filename: str, mode: str):
+    """Compile command text and make its source available to tracebacks."""
+    linecache.cache[filename] = (
+        len(source),
+        None,
+        source.splitlines(keepends=True),
+        filename,
+    )
+    return compile(source, filename, mode)
 
 
 def _reload(context: ShellContext) -> None:
@@ -138,15 +150,21 @@ def pyeval(cmd_line: str, context: ShellContext) -> str:
 
         result.append(cmd_line[cursor:token.start])
         try:
-            val = eval(f"({expr})", namespace, namespace)
+            code = _compile_user_code(
+                f"({expr})", "<xmyshell expression>", "eval"
+            )
+            val = eval(code, namespace, namespace)
             if not isinstance(
                 val, (str, bytes, bytearray, memoryview)
             ) and isinstance(val, (Sequence, Generator)):
                 val = shlex.join(str(ele) for ele in val)
             result.append(str(val).replace("\n", " ") if val is not None else '')
         except Exception as e:
-            pywarning(f"An error occured when unfolding {expr!r}, using original string instead"
-                      f"\n{type(e).__name__}: {e}")
+            pywarning(
+                f"An error occurred when unfolding {expr!r}; "
+                "using the original string instead",
+                e,
+            )
             result.append(cmd_line[token.start:token.end])
         cursor = token.end
 
@@ -167,15 +185,17 @@ def xmyshell_raw_command(cmd_line: str, context: ShellContext) -> int | None:
                 pyerror("pyexec: missing code")
                 return -1
             try:
-                exec(code, namespace, namespace)
+                exec(
+                    _compile_user_code(code, "<xmyshell pyexec>", "exec"),
+                    namespace,
+                    namespace,
+                )
                 namespace["last_error"] = None
                 return 0
             except Exception as e:
-                import traceback
-
                 namespace["last_error"] = e
-                namespace["last_traceback"] = traceback.format_exc()
-                pyerror(f"{type(e).__name__}: {e}")
+                namespace["last_traceback"] = format_traceback(e)
+                pyerror("pyexec failed", e)
                 return -1
 
         case "export":
@@ -189,7 +209,7 @@ def xmyshell_raw_command(cmd_line: str, context: ShellContext) -> int | None:
                 os.environ[export_source] = pyeval(export_target, context)
                 return 0
             except Exception as e:
-                pyerror(f"{type(e).__name__}: {e}")
+                pyerror("export failed", e)
                 return -1
 
         case "alias":
@@ -200,10 +220,19 @@ def xmyshell_raw_command(cmd_line: str, context: ShellContext) -> int | None:
             try:
                 altname, alias_target = code.split('=', 1)
                 altname = altname.strip()
-                context.alias(altname, eval(alias_target, namespace, {}))
+                context.alias(
+                    altname,
+                    eval(
+                        _compile_user_code(
+                            alias_target, "<xmyshell alias>", "eval"
+                        ),
+                        namespace,
+                        {},
+                    ),
+                )
                 return 0
             except Exception as e:
-                pyerror(f"{type(e).__name__}: {e}")
+                pyerror("alias failed", e)
                 return -1
 
         case "unalias":
@@ -220,16 +249,19 @@ def xmyshell_raw_command(cmd_line: str, context: ShellContext) -> int | None:
                 pyerror("print: missing expression")
                 return -1
             try:
-                result = eval(expr, namespace, namespace)
+                result = eval(
+                    _compile_user_code(expr, "<xmyshell print>", "eval"),
+                    namespace,
+                    namespace,
+                )
                 print(result)
                 namespace["last_error"] = None
                 namespace["ans"] = result
                 return 0
             except Exception as e:
-                import traceback
                 namespace["last_error"] = e
-                namespace["last_traceback"] = traceback.format_exc()
-                pyerror(f"{type(e).__name__}: {e}")
+                namespace["last_traceback"] = format_traceback(e)
+                pyerror("print failed", e)
                 return -1
 
         case "reload":
@@ -261,10 +293,14 @@ def xmyshell_raw_command(cmd_line: str, context: ShellContext) -> int | None:
 
     if command.startswith("import") or command.startswith("from"):
         try:
-            exec(cmd_line, namespace, namespace)
+            exec(
+                _compile_user_code(cmd_line, "<xmyshell import>", "exec"),
+                namespace,
+                namespace,
+            )
             return 0
         except Exception as e:
-            pyerror(f"{type(e).__name__}: {e}")
+            pyerror("import failed", e)
             return -1
 
 
@@ -370,7 +406,7 @@ def _run_standard_stage(pipeline: _Pipeline, context: ShellContext) -> None:
     try:
         cmd_line = pyeval(pipeline.command, context).strip()
     except Exception as e:
-        pyerror(f"{type(e).__name__}: {e}")
+        pyerror("expression expansion failed", e)
         _finish_pipeline(pipeline, context, -1)
         return
 
@@ -431,7 +467,7 @@ def _run_standard_stage(pipeline: _Pipeline, context: ShellContext) -> None:
                 xmyshell_source(args[1], context)
                 _finish_pipeline(pipeline, context, 0)
             except Exception as e:
-                pyerror(f"source error: {e}")
+                pyerror(f"source failed: {args[1]}", e)
                 _finish_pipeline(pipeline, context, -1)
             return
 

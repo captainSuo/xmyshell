@@ -6,6 +6,10 @@
 - Inline Python now expands only `${expr}`. Plain braces are passed through
   literally, and the old `{{` / `}}` escapes no longer apply.
 - Write `\${...}` to pass a literal `${...}` to the underlying shell.
+- Errors from config loading, inline expressions, `pyexec`, `print`, `import`,
+  `alias` and `source` now print a Python traceback with source file, line
+  number and the failing source line. Internal xmyshell wrapper frames are
+  omitted, and `last_traceback` uses the same readable format.
 
 ### Fixed
 - A `$` at the end of a command no longer raises `IndexError` during expansion.

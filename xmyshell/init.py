@@ -20,8 +20,9 @@ def _load_core(context: ShellContext) -> None:
         pass
     except Exception as e:
         pywarning(
-            f"An error occured when loading config from ~/.xmyshell/config.py"
-            f"\n{type(e).__name__}: {e}"
+            "An error occurred when loading config from "
+            "~/.xmyshell/config.py",
+            e,
         )
 
 
