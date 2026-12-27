@@ -1,3 +1,6 @@
+import io
+import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -130,3 +133,72 @@ def test_traceback_drops_wrapper_frames_but_keeps_called_library_frames(
     assert "The above exception was the direct cause" in error
     assert '<xmyshell pyexec>", line 1, in <module>' in error
     assert "ValueError: outer" in error
+
+
+def test_plain_traceback_has_title_and_source_gutter(capsys, shell_context):
+    assert xmyshell("print a", shell_context) == -1
+
+    error = capsys.readouterr().err
+    assert "NameError  Traceback (most recent call last):\n" in error
+    assert "--> 1 a\n" in error
+    assert "NameError: name 'a' is not defined" in error
+    assert "\x1b[" not in error
+
+
+class _Terminal(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+def test_terminal_highlights_only_the_failing_span(monkeypatch, shell_context):
+    terminal = _Terminal()
+    monkeypatch.setattr(sys, "stderr", terminal)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+
+    assert xmyshell('print ("你好", missing_name)', shell_context) == -1
+
+    error = terminal.getvalue()
+    assert "\x1b[1;91mNameError\x1b[0m" in error
+    assert "\x1b[92m--> 1 \x1b[0m" in error
+    assert '("你好", \x1b[30;103mmissing_name\x1b[0m)' in error
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", error)
+    assert plain == "Error: print failed\n" + shell_context.namespace["last_traceback"]
+
+
+@pytest.mark.parametrize(("no_color", "term"), [("1", "xterm"), ("", "dumb")])
+def test_terminal_can_disable_color(monkeypatch, shell_context, no_color, term):
+    terminal = _Terminal()
+    monkeypatch.setattr(sys, "stderr", terminal)
+    monkeypatch.setenv("NO_COLOR", no_color)
+    monkeypatch.setenv("TERM", term)
+
+    assert xmyshell("print a", shell_context) == -1
+
+    assert "--> 1 a" in terminal.getvalue()
+    assert "\x1b[" not in terminal.getvalue()
+
+
+def test_syntax_error_keeps_native_source_marker(capsys, shell_context):
+    assert xmyshell("print (", shell_context) == -1
+
+    error = capsys.readouterr().err
+    assert 'File "<xmyshell print>", line 1' in error
+    assert "    (\n    ^" in error
+    assert "SyntaxError:" in error
+
+
+def test_exception_group_keeps_children_and_notes(capsys, shell_context):
+    command = (
+        "pyexec error = ValueError('child error')\n"
+        "error.add_note('child note')\n"
+        "raise ExceptionGroup('outer error', [error])"
+    )
+    assert xmyshell(command, shell_context) == -1
+
+    error = capsys.readouterr().err
+    assert "Exception Group Traceback" in error
+    assert "--> 3 raise ExceptionGroup" in error
+    assert "ExceptionGroup: outer error" in error
+    assert "ValueError: child error" in error
+    assert "child note" in error
