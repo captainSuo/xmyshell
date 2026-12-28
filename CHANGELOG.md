@@ -1,7 +1,7 @@
 # Change Log
 
 
-## [Unreleased]
+## [0.3.1] 2026-12-28
 ### Fixed
 - Malformed prompt markup (such as an unclosed `<style>` tag) or an invalid
   `prompt_style` no longer terminates the shell. The problem is reported as a
