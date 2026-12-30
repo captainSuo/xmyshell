@@ -1,6 +1,12 @@
 # Change Log
 
 
+## [Unreleased]
+### Changed
+- Refreshed the built-in prompt themes with new color palettes and more
+  compact layouts, and updated their completion menu styles.
+
+
 ## [0.3.1] 2026-12-28
 ### Fixed
 - Malformed prompt markup (such as an unclosed `<style>` tag) or an invalid

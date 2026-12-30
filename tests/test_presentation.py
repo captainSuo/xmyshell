@@ -20,6 +20,19 @@ def test_every_theme_prompt_is_fully_expanded(theme_name, key, shell_context):
     assert "}" not in rendered
 
 
+@pytest.mark.parametrize("theme_name", THEME_NAMES)
+@pytest.mark.parametrize("exit_code", [0, 7])
+def test_every_theme_builds_markup_and_style(theme_name, exit_code, shell_context):
+    themes.load_theme(getattr(themes, theme_name), shell_context)
+    shell_context.namespace["exit_code"] = exit_code
+
+    parts = build_prompt(shell_context.namespace, shell_context)
+
+    assert isinstance(parts.prompt, HTML)
+    assert isinstance(parts.rprompt, HTML)
+    assert parts.style is not None
+
+
 def test_help_describes_new_syntax_and_escape():
     assert "${expression}" in HELP_MESSAGE
     assert "${expr}" in HELP_MESSAGE

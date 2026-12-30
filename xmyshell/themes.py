@@ -9,6 +9,7 @@ __all__ = [
     "THEME_LIGHT",
     "THEME_NORD",
     "THEME_CATPPUCCIN",
+    "THEME_POWERLINE",
     "THEME_MINIMAL",
     "THEME_EMPTY",
     "THEME_CLASSIC"
@@ -24,143 +25,130 @@ class XmyShellTheme(TypedDict, total=False):
 
 THEME_DEFAULT: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='ansigreen'><b>${getlogin()}</b></style>"
-        "<style fg='ansicyan'>@</style>"
-        "<style fg='ansiblue'><b>${socket.gethostname()}</b></style>"
-        "<style fg='ansiblue'> ➜ </style>"
-        "<style fg='ansimagenta'> </style>"
-        "<style fg='ansiblue'>${getcwd().replace(HOME_DIR, '~')}</style> "
-        "<style fg='ansicyan'>${exec_duration//1_000_000}ms</style>"
-        "${'<style fg=\"ansired\"> ✗</style>' if exit_code else ''}"
-        "\n<style fg='ansiblue'>❯ </style>"
+        "<style fg='#8293ad'>╭─ </style>"
+        "<style fg='#adc5f4'>${getlogin()}@${socket.gethostname()}</style>"
+        "<style fg='#8293ad'> · </style>"
+        "<style fg='#91e6cb'><b>${getcwd().replace(HOME_DIR, '~')}</b></style>"
+        "<style fg='#8293ad'> · ${exec_duration // 1_000_000}ms</style>"
+        "${'<style fg=\"#ff9eae\"> · exit ' + str(exit_code) + '</style>' if exit_code else ''}"
+        "\n<style fg='#8293ad'>╰─</style>"
+        "<style fg='#91e6cb'><b>❯</b></style> "
     ),
     "shell_rprompt": (
-        "<style fg='ansicyan'>${datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</style>"
+        "<style fg='#8293ad'>${datetime.now().strftime('%H:%M:%S')}</style>"
     ),
     "prompt_style": {
-        "completion-menu": "bg:#282d34",
-        "completion-menu.completion": "bg:#282d34 #e0e0d0",
-        "completion-menu.completion.current": "bg:#282d34 #9090f0",
-        "completion-highlight": "fg:#f0c674 bold",
-        "completion-menu.meta.completion": "bg:#282d34 #a0d0f0 italic",
-        "completion-menu.meta.completion.current": "bg:#9090f0 #282d34 italic",
+        "completion-menu": "bg:#202a38",
+        "completion-menu.completion": "bg:#202a38 fg:#e4ebf6",
+        "completion-menu.completion.current": "bg:#354e68 fg:#f4f8ff bold",
+        "completion-highlight": "fg:#91e6cb bold",
+        "completion-menu.meta.completion": "bg:#202a38 fg:#a5b5cd",
+        "completion-menu.meta.completion.current": "bg:#354e68 fg:#c9dbf2",
     },
 }
 
 
 THEME_LIGHT: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='ansiblack'><b>${getlogin()}</b></style>"
-        "<style fg='ansired'>@</style>"
-        "<style fg='ansiblue'><b>${socket.gethostname()}</b></style>"
-        "<style fg='ansiblack'> ➜ </style>"
-        "<style fg='ansiblue'> </style>"
-        "<style fg='ansiblue'>${getcwd().replace(HOME_DIR, '~')}</style> "
-        "<style fg='ansidarkgray'>${exec_duration//1_000_000}ms</style>"
-        "${'<style fg=\"ansired\"> ✗</style>' if exit_code else ''}"
-        "\n<style fg='ansiblue'>❯ </style>"
+        "<style fg='#8d442e'>● </style>"
+        "<style fg='#25443c'><b>${getcwd().replace(HOME_DIR, '~')}</b></style>"
+        "${'<style fg=\"#9b302f\"> · exit ' + str(exit_code) + '</style>' if exit_code else ''}"
+        "<style fg='#8d442e'> → </style>"
     ),
     "shell_rprompt": (
-        "<style fg='ansiblack'>${datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</style>"
+        "<style fg='#6b5c53'>${getlogin()}@${socket.gethostname()}"
+        " · ${exec_duration // 1_000_000}ms · ${datetime.now().strftime('%H:%M')}</style>"
     ),
     "prompt_style": {
-        "completion-menu": "bg:#f5f5f5",
-        "completion-menu.completion": "bg:#f5f5f5 #000000",
-        "completion-menu.completion.current": "bg:#e0e0e0 #0000ff",
-        "completion-highlight": "fg:#b35c00 bold",
-        "completion-menu.meta.completion": "bg:#f5f5f5 #6666cc italic",
-        "completion-menu.meta.completion.current": "bg:#0000ff #ffffff italic",
+        "completion-menu": "bg:#faf3e9",
+        "completion-menu.completion": "bg:#faf3e9 fg:#302b26",
+        "completion-menu.completion.current": "bg:#efdbcc fg:#542d21 bold",
+        "completion-highlight": "fg:#8d442e bold",
+        "completion-menu.meta.completion": "bg:#faf3e9 fg:#6b5c53",
+        "completion-menu.meta.completion.current": "bg:#efdbcc fg:#654436",
     },
 }
 
 
 THEME_NORD: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='#88c0d0'>╭─</style>"
-        "<style fg='#d8dee9'><b>${getlogin()}</b></style>"
-        "<style fg='#81a1c1'>@</style>"
-        "<style fg='#8fbcbb'><b>${socket.gethostname()}</b></style>"
-        "<style fg='#d8dee9'> ${getcwd().replace(HOME_DIR, '~')} </style>"
-        "${'<style fg=\"#bf616a\"> ✗</style>' if exit_code else ''}"
-        "\n<style fg='#88c0d0'>╰─❯</style> "
+        "<style fg='#81a1c1'>[ ${getlogin()}@${socket.gethostname()} ]</style>"
+        "<style fg='#88c0d0'> ── </style>"
+        "<style fg='#eceff4'><b>${getcwd().replace(HOME_DIR, '~')}</b></style>"
+        "${'<style fg=\"#ebcb8b\"> !' + str(exit_code) + '</style>' if exit_code else ''}"
+        "<style fg='#88c0d0'> » </style>"
     ),
     "shell_rprompt": "",
     "prompt_style": {
         "completion-menu": "bg:#2e3440",
-        "completion-menu.completion": "bg:#2e3440 #d8dee9",
-        "completion-menu.completion.current": "bg:#434c5e #88c0d0",
+        "completion-menu.completion": "bg:#2e3440 fg:#d8dee9",
+        "completion-menu.completion.current": "bg:#45546b fg:#eceff4 bold",
         "completion-highlight": "fg:#ebcb8b bold",
-        "completion-menu.meta.completion": "bg:#2e3440 #81a1c1 italic",
-        "completion-menu.meta.completion.current": "bg:#88c0d0 #2e3440 italic",
+        "completion-menu.meta.completion": "bg:#2e3440 fg:#a5bdd6",
+        "completion-menu.meta.completion.current": "bg:#45546b fg:#d8dee9",
     },
 }
 
 
 THEME_CATPPUCCIN: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='#89b4fa'>╭─</style>"
-        "<style fg='#a6e3a1'><b>${getlogin()}</b></style>"
-        "<style fg='#94e2d5'>@</style>"
-        "<style fg='#89b4fa'><b>${socket.gethostname()}</b></style>"
-        "<style fg='#cdd6f4'> ${getcwd().replace(HOME_DIR, '~')} </style>"
-        "${'<style fg=\"#f38ba8\"> ✗</style>' if exit_code else ''}"
-        "\n<style fg='#89b4fa'>╰─❯</style> "
+        "<style fg='#a6adc8'>${getlogin()}</style>"
+        "<style fg='#f5c2e7'>@</style>"
+        "<style fg='#a6adc8'>${socket.gethostname()}</style> "
+        "<style fg='#cba6f7'><b>${getcwd().replace(HOME_DIR, '~')}</b></style>"
+        "${'<style fg=\"#f38ba8\"> · exit ' + str(exit_code) + '</style>' if exit_code else ''}"
+        "<style fg='#f5c2e7'><b> ✦ </b></style>"
     ),
     "shell_rprompt": "",
     "prompt_style": {
         "completion-menu": "bg:#1e1e2e",
-        "completion-menu.completion": "bg:#1e1e2e #cdd6f4",
-        "completion-menu.completion.current": "bg:#313244 #89b4fa",
-        "completion-highlight": "fg:#f9e2af bold",
-        "completion-menu.meta.completion": "bg:#1e1e2e #cba6f7 italic",
-        "completion-menu.meta.completion.current": "bg:#89b4fa #1e1e2e italic",
+        "completion-menu.completion": "bg:#1e1e2e fg:#cdd6f4",
+        "completion-menu.completion.current": "bg:#4e3e63 fg:#f5e1f3 bold",
+        "completion-highlight": "fg:#fab387 bold",
+        "completion-menu.meta.completion": "bg:#1e1e2e fg:#cba6f7",
+        "completion-menu.meta.completion.current": "bg:#4e3e63 fg:#e8c9f5",
     },
 }
 
 
 THEME_POWERLINE: XmyShellTheme = {
     "shell_prompt": (
-        "<style bg='#8ae234' fg='#2e3436'> ${getlogin()} </style>"
-        "<style bg='#729fcf' fg='#8ae234'></style>"
-        "<style bg='#729fcf' fg='#2e3436'> ${socket.gethostname()} </style>"
-        "<style bg='#3465a4' fg='#729fcf'></style>"
-        "<style bg='#3465a4' fg='#d3d7cf'> ${getcwd().replace(HOME_DIR, '~')} </style>"
-        "<style fg='#3465a4'></style>"
-        "<style fg='#d3d7cf'>"
-        "${' ✗' if exit_code else ''}"
-        " </style>"
-        "\n<style fg='#8ae234'>❯</style> "
+        "<style bg='#bce66a' fg='#142418'><b> ${getlogin()} </b></style>"
+        "<style bg='#406343' fg='#bce66a'></style>"
+        "<style bg='#406343' fg='#f0f7df'> ${socket.gethostname()} </style>"
+        "<style bg='#22382c' fg='#406343'></style>"
+        "<style bg='#22382c' fg='#e1efc9'><b> ${getcwd().replace(HOME_DIR, '~')} </b></style>"
+        "<style fg='#22382c'></style>"
+        "${' <style fg=\"#ff9980\">!' + str(exit_code) + '</style>' if exit_code else ''}"
+        "<style fg='#bce66a'> ❯ </style>"
     ),
     "shell_rprompt": (
-        "<style fg='#3465a4'></style>"
-        "<style bg='#3465a4' fg='#d3d7cf'> ${datetime.now().strftime('%H:%M')} </style>"
+        "<style fg='#22382c'></style>"
+        "<style bg='#22382c' fg='#e1efc9'> ${datetime.now().strftime('%H:%M')} </style>"
     ),
     "prompt_style": {
-        "completion-menu": "bg:#2e3436",
-        "completion-menu.completion": "bg:#2e3436 #d3d7cf",
-        "completion-menu.completion.current": "bg:#3465a4 #8ae234",
-        "completion-highlight": "fg:#fce94f bold",
-        "completion-menu.meta.completion": "bg:#2e3436 #729fcf italic",
-        "completion-menu.meta.completion.current": "bg:#8ae234 #2e3436 italic",
+        "completion-menu": "bg:#1b2b22",
+        "completion-menu.completion": "bg:#1b2b22 fg:#e1efc9",
+        "completion-menu.completion.current": "bg:#406343 fg:#f0f7df bold",
+        "completion-highlight": "fg:#d9f788 bold",
+        "completion-menu.meta.completion": "bg:#1b2b22 fg:#a7c59f",
+        "completion-menu.meta.completion.current": "bg:#406343 fg:#e1efc9",
     },
 }
 
 
 THEME_MINIMAL: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='ansiblue'>[</style>"
-        "<style fg='ansigreen'>${getcwd().replace(HOME_DIR, '~')}</style>"
-        "<style fg='ansiblue'>]</style>"
-        "<style fg='ansigray'> $ </style>"
+        "${getcwd().replace(HOME_DIR, '~')} <b>›</b> "
     ),
     "shell_rprompt": "",
     "prompt_style": {
-        "completion-menu": "bg:#1e1e2e",
-        "completion-menu.completion": "bg:#1e1e2e #cdd6f4",
-        "completion-menu.completion.current": "bg:#313244 #89b4fa",
-        "completion-highlight": "fg:#f9e2af bold",
-        "completion-menu.meta.completion": "bg:#1e1e2e #cba6f7 italic",
-        "completion-menu.meta.completion.current": "bg:#89b4fa #1e1e2e italic",
+        "completion-menu": "fg:default bg:default",
+        "completion-menu.completion": "fg:default bg:default",
+        "completion-menu.completion.current": "fg:default bg:default reverse",
+        "completion-highlight": "bold underline",
+        "completion-menu.meta.completion": "fg:default bg:default italic",
+        "completion-menu.meta.completion.current": "fg:default bg:default italic reverse",
     },
 }
 
@@ -181,21 +169,20 @@ THEME_EMPTY: XmyShellTheme = {
 
 THEME_CLASSIC: XmyShellTheme = {
     "shell_prompt": (
-        "<style fg='ansigreen'><b>${getlogin()}</b></style>@"
-        "<style fg='ansicyan'><b>${socket.gethostname()}</b></style>:"
-        "<style fg='ansibrightmagenta'>${getcwd().replace(HOME_DIR, '~')}</style>"
-        "<style fg='ansigreen'>$</style> "
+        "<style fg='#e5b46d'>${getlogin()}@${socket.gethostname()}:</style>"
+        "<style fg='#ffe4b2'>${getcwd().replace(HOME_DIR, '~')}</style>"
+        "<style fg='#ffc477'><b>$</b></style> "
     ),
     "shell_rprompt": (
-        "<style fg='ansidarkgray'>[${datetime.now().strftime('%H:%M')}]</style>"
+        "<style fg='#bd9865'>[${datetime.now().strftime('%H:%M')}]</style>"
     ),
     "prompt_style": {
-        "completion-menu": "bg:#2e3440",
-        "completion-menu.completion": "bg:#2e3440 #d8dee9",
-        "completion-menu.completion.current": "bg:#434c5e #88c0d0",
-        "completion-highlight": "fg:#ebcb8b bold",
-        "completion-menu.meta.completion": "bg:#2e3440 #81a1c1 italic",
-        "completion-menu.meta.completion.current": "bg:#88c0d0 #2e3440 italic",
+        "completion-menu": "bg:#261e16",
+        "completion-menu.completion": "bg:#261e16 fg:#ffe4b2",
+        "completion-menu.completion.current": "bg:#65401f fg:#fff1d2 bold",
+        "completion-highlight": "fg:#ffc477 bold",
+        "completion-menu.meta.completion": "bg:#261e16 fg:#c9a775",
+        "completion-menu.meta.completion.current": "bg:#65401f fg:#ffdfaa",
     },
 }
 
