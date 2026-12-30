@@ -1,7 +1,7 @@
 # Change Log
 
 
-## [Unreleased]
+## [0.3.2] 2026-12-30
 ### Changed
 - Refreshed the built-in prompt themes with new color palettes and more
   compact layouts, and updated their completion menu styles.
